@@ -17,7 +17,7 @@ public sealed class Defense : MonoBehaviour
     {
         public Vector2 position, hit;
         public int level;
-        public bool ice;
+        public int kind;
         public float reload, flash;
         public Pad(int x,int y) => position = new(x,y);
     }
@@ -28,7 +28,18 @@ public sealed class Defense : MonoBehaviour
     readonly List<Enemy> enemies = new();
     int gold = 120, lives = 6, wave, pending;
     float timer;
-    bool ice, active, paused;
+    bool active, paused;
+    int selected;
+    readonly int[] prices = {60, 50, 80};
+    readonly string[] names = {"Турель", "Лёд", "Пушка"};
+    readonly int[] models = {2, 1, 0, 8, 7, 3, 6, 5, 4};
+    readonly Texture2D[] art = new Texture2D[9];
+
+    void Awake()
+    {
+        for (int i=0; i<art.Length; i++)
+            art[i] = Resources.Load<Texture2D>("Turrets/T" + models[i]);
+    }
     bool Finished => lives == 0 || (wave == 5 && !active);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -78,13 +89,19 @@ public sealed class Defense : MonoBehaviour
             if (target == null) continue;
             p.hit = target.position;
             p.flash = .11f;
-            p.reload = p.ice ? .65f : .42f;
-            target.hp -= (p.ice ? 6 : 12) * p.level;
-            if (p.ice) target.frost = 1.6f;
-            if (target.hp <= 0)
+            p.reload = p.kind == 2 ? 1.25f : p.kind == 1 ? .65f : .42f;
+            for (int j=enemies.Count-1; j>=0; j--)
             {
-                enemies.Remove(target);
-                gold += 8;
+                var victim = enemies[j];
+                if (victim != target && (p.kind != 2 ||
+                    Vector2.Distance(victim.position, p.hit) > 105)) continue;
+                victim.hp -= (p.kind == 2 ? 23 : p.kind == 1 ? 6 : 12) * p.level;
+                if (p.kind == 1) victim.frost = 1.6f;
+                if (victim.hp <= 0)
+                {
+                    enemies.RemoveAt(j);
+                    gold += 8;
+                }
             }
         }
         if (pending == 0 && enemies.Count == 0)
@@ -135,15 +152,22 @@ public sealed class Defense : MonoBehaviour
         foreach (var p in pads)
         {
             var pos = p.position;
-            var tint = p.ice ? blue : amber;
+            var tint = p.kind == 2 ? Color.green : p.kind == 1 ? blue : amber;
             if (p.flash > 0) Line(pos,p.hit,4,tint);
-            int cost = p.level == 0 ? (ice ? 50 : 60) : 40*p.level;
+            int cost = p.level == 0 ? prices[selected] : 40*p.level;
             GUI.backgroundColor = p.level == 0 ? Color.white : tint;
-            string title = p.level == 0 ? "+" : (p.ice?"Лёд ":"Лук ")+p.level;
-            if (GUI.Button(new Rect(pos.x-34,pos.y-24,68,48),title,button)
+            var icon = p.level == 0 ? null : art[p.kind*3+p.level-1];
+            string title = p.level == 0 ? "+" : names[p.kind]+" "+p.level;
+            var area = new Rect(pos.x-38,pos.y-34,76,68);
+            if (icon != null)
+            {
+                GUI.DrawTexture(area,icon,ScaleMode.ScaleToFit);
+                for (int k=0;k<p.level;k++) Box(pos.x-14+10*k,pos.y+33,8,4,tint);
+            }
+            if ((icon == null ? GUI.Button(area,title,button) : GUI.Button(area,"",GUIStyle.none))
                 && p.level < 3 && gold >= cost)
             {
-                if (p.level == 0) p.ice = ice;
+                if (p.level == 0) p.kind = selected;
                 gold -= cost;
                 p.level++;
             }
@@ -158,12 +182,14 @@ public sealed class Defense : MonoBehaviour
             Box(x-14,y-20,28,4,night);
             Box(x-14,y-20,28f*e.hp/e.max,4,Color.green);
         }
-        GUI.backgroundColor = ice ? Color.white : amber;
-        if (GUI.Button(new Rect(18,479,135,44),"Лук   60",button)) ice=false;
-        GUI.backgroundColor = ice ? blue : Color.white;
-        if (GUI.Button(new Rect(165,479,135,44),"Лёд   50",button)) ice=true;
+        for (int i=0;i<3;i++)
+        {
+            GUI.backgroundColor = selected == i ? amber : Color.white;
+            if (GUI.Button(new Rect(10+i*125,479,120,44),
+                names[i]+"  "+prices[i],button)) selected=i;
+        }
         GUI.backgroundColor = Color.white;
-        GUI.Label(new Rect(307,477,430,48),"«+» строит   •   Клик по башне улучшает за 40 / 80",button);
+        GUI.Label(new Rect(388,477,350,48),"«+» строить   •   Улучшение за 40 / 80",label);
         if (!active && GUI.Button(new Rect(750,479,190,44),"Начать волну",button))
         {
             active=true;
