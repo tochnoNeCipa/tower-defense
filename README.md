@@ -6,8 +6,8 @@
 
 ## Запуск в Unity
 
-1. Скачайте и распакуйте ZIP с GitHub или клонируйте репозиторий командой `git clone https://github.com/tochnoNeCipa/tower-defense.git`.
-2. В Unity Hub выберите **Add project from disk** и укажите папку, где лежат `Assets`, `Packages` и `ProjectSettings`. Версия редактора в проекте — `6000.0.62f1`.
+1. Скачайте ZIP с GitHub и распакуйте его в новую папку или клонируйте репозиторий командой `git clone https://github.com/tochnoNeCipa/tower-defense.git`.
+2. В Unity Hub выберите **Add project from disk** и укажите папку, где лежат `Assets`, `Packages` и `ProjectSettings`. Версия редактора в проекте — `6000.7.1f1`.
 3. Откройте `Assets/Main.unity` и нажмите **Play**. Карта появится во вкладке **Game**. До запуска сцена пустая.
 
 ## Первая волна
